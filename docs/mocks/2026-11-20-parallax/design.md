@@ -2,6 +2,12 @@
 
 Status: throwaway mock · owner review pending · 2026-11-20
 
+## Target
+
+Web app. The deliverable is a browser surface and wireframes map to viewport
+breakpoints; a mobile target would need a separate toolchain and discard the
+working prototype. Light theme is the base; dark is a proved variant (`T`).
+
 ## Design answer
 
 The triangulate-across-perspectives method is not a news feature — it is a general
@@ -18,12 +24,20 @@ Same claim: **spectrum config is data, pipeline is code**.
 
 ## Aesthetic
 
-- Direction: dark research console — instrument, not SaaS dashboard
-- Surface near-black `#0a0b0d`, hairlines `#23272e`, 2–6px radii, 8px gutters
+- Direction: light research console — instrument, not SaaS dashboard
+- Surface `#f7f7f4`, panels `#ffffff`, hairlines `#d5d5ce`, 2–6px radii, 8px gutters
+- Dark variant under `[data-theme="dark"]`, same tokens, toggled with `T`
 - Chrome type 9/10/11/12/13px; faces IBM Plex Sans / IBM Plex Mono / Fraunces
 - Monochrome carries the surface; ochre accent marks active state only
 - Camp colors mark position on the active axis, never decoration
 - Grain overlay + 32px grid for atmosphere; staggered panel reveal on load
+
+## Wireframe breakdown
+
+- `W` toggles a wireframe pass: seven dashed zones A–G on the real layout
+- Zones: A topbar, B domain rail, C case header, D view tabs, E active view, F insight rail, G shortcut bar
+- Click a zone badge or a row in the breakdown panel to see its role, contents and invariant
+- Interactive breakdown, not a static wireframe — the underlying prototype stays live
 
 ## Views
 

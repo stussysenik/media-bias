@@ -10,16 +10,26 @@
 <style>
 /* ── tokens ─────────────────────────────────────────────────────────── */
 :root{
+  --bg:#f7f7f4; --panel:#ffffff; --panel-2:#f1f1ed; --raised:#e8e8e3;
+  --line:#d5d5ce; --line-soft:#e7e7e1; --line-strong:#b6b6ad;
+  --hi:#17191c; --mid:#4d5359; --lo:#747a81; --dim:#9ba0a6;
+  --accent:#95600d; --accent-soft:rgba(149,96,13,.10);
+  --left:#2f5fbf; --center:#737a83; --right:#b23c37; --alt:#1e7c63; --alt2:#7b4fb5;
+  --ok:#1f7a52; --warn:#95600d; --bad:#b23c37;
+  --grid:rgba(0,0,0,.022); --grain:.025;
+  --r:4px; --g:8px;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  --display:'Fraunces',Georgia,serif;
+}
+[data-theme="dark"]{
   --bg:#0a0b0d; --panel:#101216; --panel-2:#14171c; --raised:#1a1e24;
   --line:#23272e; --line-soft:#191d22; --line-strong:#323943;
   --hi:#ece9e3; --mid:#a7adb7; --lo:#6d7480; --dim:#474d57;
   --accent:#d7a441; --accent-soft:rgba(215,164,65,.13);
   --left:#5d8cff; --center:#9aa1ab; --right:#e2625d; --alt:#4fb79a; --alt2:#b98cff;
   --ok:#63b98b; --warn:#d7a441; --bad:#e2625d;
-  --r:4px; --g:8px;
-  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;
-  --display:'Fraunces',Georgia,serif;
+  --grid:rgba(255,255,255,.014); --grain:.05;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -28,12 +38,12 @@ body{
   font:13px/1.45 var(--sans); letter-spacing:.005em;
   overflow:hidden;
   background-image:
-    linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px);
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
   background-size:32px 32px;
 }
 body::after{
-  content:''; position:fixed; inset:0; pointer-events:none; z-index:99; opacity:.05;
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:99; opacity:var(--grain);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 ::selection{background:var(--accent-soft);color:var(--hi)}
@@ -50,7 +60,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* topbar */
 .top{
   display:flex;align-items:center;gap:0;padding:0 12px;
-  border-bottom:1px solid var(--line);background:rgba(10,11,13,.92);
+  border-bottom:1px solid var(--line);background:var(--panel);
   backdrop-filter:blur(8px);z-index:10;
 }
 .brand{display:flex;align-items:baseline;gap:9px;padding-right:16px;margin-right:14px;border-right:1px solid var(--line)}
@@ -248,6 +258,22 @@ svg.graph{width:100%;height:340px;display:block}
 .foot .spacer{flex:1}
 .foot b{color:var(--mid);font-weight:500}
 
+/* wireframe breakdown */
+body.wire .top,body.wire .rail,body.wire .casehead,body.wire .tabs,body.wire .view,body.wire .foot{position:relative;outline:1px dashed var(--accent);outline-offset:-1px}
+body.wire .zone-active{outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
+.wirebadge{position:absolute;top:2px;left:2px;z-index:30;font:9px var(--mono);letter-spacing:.06em;background:var(--accent);color:#fff;padding:1px 5px;border-radius:2px;border:0}
+.breakdown{position:fixed;left:12px;bottom:34px;width:298px;max-height:62vh;overflow:auto;z-index:60;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r);box-shadow:0 12px 34px rgba(0,0,0,.16)}
+.breakdown[hidden]{display:none}
+.bdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font:10px var(--mono);letter-spacing:.12em;color:var(--lo);text-transform:uppercase}
+.bdhead button{font:10px var(--mono);color:var(--accent)}
+.bzone{display:flex;gap:9px;width:100%;text-align:left;padding:6px 10px;border-bottom:1px solid var(--line-soft)}
+.bzone .bk{font:10px var(--mono);color:var(--accent);width:12px;flex:none}
+.bzone .br{font:11px var(--sans);color:var(--mid)}
+.bzone[aria-pressed="true"]{background:var(--accent-soft)}
+.bdetail{padding:10px;font-size:11px;line-height:1.5;color:var(--mid)}
+.bdetail b{color:var(--hi)}
+.bdetail em{display:block;margin-top:6px;font:9px/1.5 var(--mono);color:var(--lo);font-style:normal}
+
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes grow{from{width:0}}
 .rise{animation:rise .5s both}
@@ -277,6 +303,10 @@ svg.graph{width:100%;height:340px;display:block}
       <div class="select" style="min-width:140px;justify-content:space-between"><span style="color:var(--dim)">topic / entity / claim</span><span class="caret">⌕</span></div>
     </div>
     <div class="spacer"></div>
+    <div class="chips" style="margin-right:14px">
+      <button class="chip" data-theme-toggle aria-pressed="false">theme <b id="themeLbl">light</b></button>
+      <button class="chip" data-wire-toggle aria-pressed="false">wireframe</button>
+    </div>
     <div class="status"><span class="pulse"></span><span id="statusTxt">INDEX 4 · SOURCES 16</span></div>
   </header>
 
@@ -347,13 +377,17 @@ svg.graph{width:100%;height:340px;display:block}
 
   <!-- FOOTER -->
   <footer class="foot">
-    <span>PARALLAX / PROTOTYPE</span>
-    <span>BUILD 2026-11-20</span>
+    <span>PARALLAX / WEB APP / PROTOTYPE</span>
+    <span>BUILD 2026-11-20 · LIGHT FIRST</span>
     <span class="spacer"></span>
-    <span><b>SPACE</b> SWITCH VIEW</span>
+    <span><b>SPACE</b> VIEW</span>
     <span><b>1–4</b> DOMAINS</span>
+    <span><b>T</b> THEME</span>
+    <span><b>W</b> WIREFRAME</span>
   </footer>
 </div>
+
+<aside class="breakdown" id="breakdown" hidden aria-label="Wireframe breakdown"></aside>
 
 <script>
 /* ── data model ─────────────────────────────────────────────────────── */
@@ -523,8 +557,17 @@ const DOMAINS={
 };
 
 /* ── state ──────────────────────────────────────────────────────────── */
-const state={domain:'politics',caseIdx:0,view:'compare',mods:new Set(['text','audio','video','image'])};
+const state={domain:'politics',caseIdx:0,view:'compare',mods:new Set(['text','audio','video','image']),theme:'light',wire:false,zone:'top'};
 const ALL_MODS=['text','audio','video','image'];
+const ZONES=[
+  {id:'top',  k:'A',sel:'.top',    role:'Global controls', body:'Domain picker, medium filter, search, index status', note:'Every control here reframes the whole case set'},
+  {id:'left', k:'B',sel:'.rail:not(.right)',role:'Navigation',body:'Domains, spectrum axes, case list',note:'Spectrum axes are config data, not fixed left/center/right'},
+  {id:'head', k:'C',sel:'.casehead',role:'Case header', body:'Case title, consensus fact core, four read-time metrics',note:'Fact core holds agreed facts only; framing is stripped'},
+  {id:'tabs', k:'D',sel:'.tabs',    role:'View switch',  body:'Compare, Fact / Frame, Architecture, Source graph',note:'Four views over one case, no page reload'},
+  {id:'view', k:'E',sel:'.view',    role:'Active view',  body:'The selected analytical view; scrolls independently',note:'This is the 60% of the layout that carries the work'},
+  {id:'right',k:'F',sel:'.rail.right',role:'Insight rail',body:'Blindspots, primary trace, camp legend, case vector',note:'The 10% that reports state, always visible'},
+  {id:'foot', k:'G',sel:'.foot',    role:'Shortcut bar', body:'Keyboard hints for view, domain, theme, wireframe',note:'No tutorial needed; first edit is discoverable'}
+];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dom=()=>DOMAINS[state.domain];
@@ -714,22 +757,72 @@ function renderView(){
   const map={compare:viewCompare,frame:viewFrame,arch:viewArch,graph:viewGraph};
   $('#view').innerHTML=map[state.view]();
   $('#view').scrollTop=0;
+  wireBadges();
 }
 
-function renderAll(){renderChrome();renderHead();renderView();}
+function renderAll(){renderChrome();renderHead();renderView();wireBadges();}
+
+/* ── wireframe breakdown ────────────────────────────────────────────── */
+function wireBadges(){
+  document.querySelectorAll('.wirebadge').forEach(n=>n.remove());
+  document.querySelectorAll('.zone-active').forEach(n=>n.classList.remove('zone-active'));
+  if(!state.wire) return;
+  ZONES.forEach(z=>{
+    const el=document.querySelector(z.sel); if(!el) return;
+    const b=document.createElement('button');
+    b.className='wirebadge'; b.dataset.zone=z.id; b.textContent=z.k;
+    b.setAttribute('aria-label',z.id+' zone');
+    el.appendChild(b);
+  });
+  highlightZone();
+}
+function highlightZone(){
+  if(!state.wire) return;
+  const z=ZONES.find(x=>x.id===state.zone), el=z&&document.querySelector(z.sel);
+  if(el) el.classList.add('zone-active');
+}
+function renderBreakdown(){
+  const box=$('#breakdown');
+  box.hidden=!state.wire;
+  if(!state.wire) return;
+  const z=ZONES.find(x=>x.id===state.zone)||ZONES[0];
+  box.innerHTML=`<div class="bdhead"><span>Wireframe breakdown</span><button data-wire-toggle>close ×</button></div>
+    ${ZONES.map(x=>`<button class="bzone" data-zone="${x.id}" aria-pressed="${x.id===state.zone}"><span class="bk">${x.k}</span><span class="br">${x.role}</span></button>`).join('')}
+    <div class="bdetail"><b>${z.k} · ${z.role}</b><br>${z.body}<em>${z.note}</em></div>`;
+}
+function setWire(on){
+  state.wire=on;
+  document.body.classList.toggle('wire',on);
+  document.querySelector('[data-wire-toggle]').setAttribute('aria-pressed',String(on));
+  wireBadges(); renderBreakdown();
+}
+function setTheme(t){
+  state.theme=t;
+  document.documentElement.setAttribute('data-theme',t);
+  $('#themeLbl').textContent=t;
+  document.querySelector('[data-theme-toggle]').setAttribute('aria-pressed',String(t==='dark'));
+}
 
 /* ── events ─────────────────────────────────────────────────────────── */
 document.addEventListener('click',e=>{
+  const z=e.target.closest('[data-zone]'); if(z){state.zone=z.dataset.zone;renderBreakdown();wireBadges();return;}
+  if(e.target.closest('[data-wire-toggle]')){setWire(!state.wire);return;}
+  const th=e.target.closest('[data-theme-toggle]'); if(th){setTheme(state.theme==='dark'?'light':'dark');return;}
   const d=e.target.closest('[data-domain]'); if(d){state.domain=d.dataset.domain;state.caseIdx=0;renderAll();return;}
   const c=e.target.closest('[data-case]'); if(c){state.caseIdx=+c.dataset.case;renderHead();renderView();renderChrome();return;}
   const m=e.target.closest('[data-mod]'); if(m){const k=m.dataset.mod;state.mods.has(k)?state.mods.delete(k):state.mods.add(k);renderAll();return;}
   const t=e.target.closest('[data-view]'); if(t){state.view=t.dataset.view;renderChrome();renderView();return;}
 });
 document.addEventListener('keydown',e=>{
+  if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const k=e.key.toLowerCase();
   if(e.key===' '){e.preventDefault();const v=['compare','frame','arch','graph'];state.view=v[(v.indexOf(state.view)+1)%v.length];renderChrome();renderView();}
-  if(/^[1-4]$/.test(e.key)){const k=Object.keys(DOMAINS)[+e.key-1];if(k){state.domain=k;state.caseIdx=0;renderAll();}}
+  if(/^[1-4]$/.test(e.key)){const d=Object.keys(DOMAINS)[+e.key-1];if(d){state.domain=d;state.caseIdx=0;renderAll();}}
+  if(k==='t'){setTheme(state.theme==='dark'?'light':'dark');}
+  if(k==='w'){setWire(!state.wire);}
 });
 
+setTheme('light');
 renderAll();
 </script>
 </body>
