@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PARALLAX — perspective engine / prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── tokens ─────────────────────────────────────────────────────────── */
+:root{
+  --bg:#0a0b0d; --panel:#101216; --panel-2:#14171c; --raised:#1a1e24;
+  --line:#23272e; --line-soft:#191d22; --line-strong:#323943;
+  --hi:#ece9e3; --mid:#a7adb7; --lo:#6d7480; --dim:#474d57;
+  --accent:#d7a441; --accent-soft:rgba(215,164,65,.13);
+  --left:#5d8cff; --center:#9aa1ab; --right:#e2625d; --alt:#4fb79a; --alt2:#b98cff;
+  --ok:#63b98b; --warn:#d7a441; --bad:#e2625d;
+  --r:4px; --g:8px;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  --display:'Fraunces',Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--hi);
+  font:13px/1.45 var(--sans); letter-spacing:.005em;
+  overflow:hidden;
+  background-image:
+    linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+body::after{
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:99; opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection{background:var(--accent-soft);color:var(--hi)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:var(--mono)}
+.hair{border:1px solid var(--line)}
+.scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.scroll::-webkit-scrollbar{width:6px;height:6px}
+.scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
+
+/* ── app shell ─────────────────────────────────────────────────────── */
+.app{height:100vh;display:grid;grid-template-rows:52px 1fr 26px}
+
+/* topbar */
+.top{
+  display:flex;align-items:center;gap:0;padding:0 12px;
+  border-bottom:1px solid var(--line);background:rgba(10,11,13,.92);
+  backdrop-filter:blur(8px);z-index:10;
+}
+.brand{display:flex;align-items:baseline;gap:9px;padding-right:16px;margin-right:14px;border-right:1px solid var(--line)}
+.mark{font-family:var(--display);font-weight:600;font-size:21px;letter-spacing:-.02em;line-height:1}
+.mark i{font-style:normal;color:var(--accent)}
+.brand small{font:10px/1 var(--mono);color:var(--lo);letter-spacing:.14em;text-transform:uppercase}
+.topgroup{display:flex;align-items:center;gap:8px;padding:0 14px;height:100%;border-right:1px solid var(--line)}
+.topgroup .lbl{font:10px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.select{
+  display:flex;align-items:center;gap:8px;height:28px;padding:0 9px;
+  border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel);
+  font:11px var(--mono);letter-spacing:.04em;
+}
+.select .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.select .caret{color:var(--lo);font-size:9px}
+.select:hover{border-color:var(--accent)}
+.chips{display:flex;gap:4px}
+.chip{
+  height:24px;padding:0 9px;border:1px solid var(--line);border-radius:var(--r);
+  font:10px var(--mono);letter-spacing:.08em;color:var(--lo);text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;
+}
+.chip b{font-weight:500;color:var(--mid)}
+.chip[aria-pressed="true"]{background:var(--panel-2);border-color:var(--line-strong);color:var(--hi)}
+.chip[aria-pressed="true"] b{color:var(--accent)}
+.chip[aria-pressed="true"]::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.top .spacer{flex:1}
+.status{display:flex;align-items:center;gap:7px;font:10px var(--mono);color:var(--lo);letter-spacing:.06em}
+.pulse{width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(99,185,139,.12)}
+
+/* grid below top */
+.grid{display:grid;grid-template-columns:232px minmax(0,1fr) 300px;min-height:0}
+
+/* rail shared */
+.rail{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.rail.right{border-right:0;border-left:1px solid var(--line)}
+.rsec{border-bottom:1px solid var(--line);padding:12px}
+.rhead{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;
+  font:10px var(--mono);letter-spacing:.14em;color:var(--lo);text-transform:uppercase;
+}
+.rhead .n{color:var(--dim)}
+
+/* domain list */
+.dom{
+  width:100%;text-align:left;display:flex;align-items:center;gap:9px;
+  padding:7px 8px;margin:2px -4px;border-radius:var(--r);border:1px solid transparent;
+}
+.dom:hover{background:var(--panel-2)}
+.dom[aria-selected="true"]{background:var(--raised);border-color:var(--line-strong)}
+.dom .bar{width:3px;height:22px;border-radius:2px;background:var(--line-strong)}
+.dom[aria-selected="true"] .bar{background:var(--accent)}
+.dom .tx b{display:block;font-size:12px;font-weight:500;color:var(--hi)}
+.dom .tx span{font:10px var(--mono);color:var(--lo)}
+
+/* axis definition */
+.axis{margin-top:4px}
+.axisrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px dashed var(--line-soft)}
+.axisrow:last-child{border-bottom:0}
+.axisrow span{font:10px var(--mono);color:var(--mid)}
+.axisrow em{font:9px var(--mono);color:var(--dim);font-style:normal;letter-spacing:.06em}
+
+/* case list */
+.case{width:100%;text-align:left;padding:8px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel-2);margin-bottom:6px}
+.case:hover{border-color:var(--line-strong)}
+.case[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.case .k{font:9px var(--mono);letter-spacing:.1em;color:var(--lo);text-transform:uppercase}
+.case .t{font-size:12px;color:var(--hi);margin-top:3px;line-height:1.35}
+.case .m{display:flex;gap:8px;margin-top:6px;font:9px var(--mono);color:var(--lo)}
+
+/* main */
+.main{min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.casehead{padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+.crumb{font:10px var(--mono);letter-spacing:.12em;color:var(--lo);text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.crumb b{color:var(--accent);font-weight:500}
+.ctitle{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.12;letter-spacing:-.015em;margin:10px 0 12px;max-width:760px}
+.factcore{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+}
+.factcore .tag{font:9px var(--mono);letter-spacing:.12em;color:var(--ok);text-transform:uppercase;margin-right:2px}
+.fact{
+  font:10px var(--mono);color:var(--mid);background:var(--panel-2);
+  border:1px solid var(--line);border-radius:20px;padding:3px 9px;
+}
+.fact::before{content:'✓ ';color:var(--ok)}
+.metrics{display:flex;gap:22px;margin-top:14px}
+.metric .v{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.metric .k{font:9px var(--mono);letter-spacing:.12em;color:var(--lo);text-transform:uppercase;margin-top:2px}
+.metric .v small{font:10px var(--mono);color:var(--lo)}
+
+/* view tabs */
+.tabs{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line);padding:0 22px;background:var(--panel);height:38px;flex:none}
+.tab{height:100%;padding:0 14px;font:10px var(--mono);letter-spacing:.1em;color:var(--lo);text-transform:uppercase;border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px}
+.tab:hover{color:var(--mid)}
+.tab[aria-selected="true"]{color:var(--hi);border-bottom-color:var(--accent)}
+.tab .idx{color:var(--dim)}
+.tab[aria-selected="true"] .idx{color:var(--accent)}
+.tabs .spacer{flex:1}
+.filterinfo{font:10px var(--mono);color:var(--dim)}
+
+/* view body */
+.view{padding:20px 22px;flex:1;min-height:0}
+
+/* spectrum ribbon */
+.ribbon{margin-bottom:18px}
+.ribbon .rl{display:flex;justify-content:space-between;font:9px var(--mono);letter-spacing:.1em;color:var(--lo);text-transform:uppercase;margin-bottom:6px}
+.rb{height:8px;display:flex;overflow:hidden;border-radius:2px;border:1px solid var(--line)}
+.rb i{height:100%;display:block;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.rbticks{display:flex;justify-content:space-between;margin-top:5px;font:9px var(--mono);color:var(--dim)}
+
+/* compare grid */
+.cols{display:grid;gap:10px;align-items:start}
+.cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cols.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.campcard{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;animation:rise .5s both}
+.campcard .top{height:3px}
+.campcard .body{padding:12px}
+.campname{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.campname b{font-size:13px;font-weight:600}
+.campname .share{font:11px var(--mono);color:var(--mid)}
+.modtag{font:9px var(--mono);letter-spacing:.08em;color:var(--lo);border:1px solid var(--line);border-radius:2px;padding:2px 5px;text-transform:uppercase}
+.headline{font-size:13px;line-height:1.4;color:var(--hi);margin:12px 0 10px;min-height:52px}
+.loaded{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.loaded span{font:10px var(--mono);color:var(--warn);background:var(--accent-soft);border:1px solid rgba(215,164,65,.25);border-radius:2px;padding:1px 5px}
+.cardsrc{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line-soft);padding-top:9px;margin-top:4px}
+.cardsrc .o{font:10px var(--mono);color:var(--mid)}
+.cardsrc .sc{font:10px var(--mono)}
+.primary{font:9px var(--mono);color:var(--lo);margin-top:8px;display:flex;align-items:center;gap:5px}
+.primary .lnk{color:var(--accent);border-bottom:1px dotted var(--accent)}
+
+/* fact / frame table */
+.ffgrid{width:100%;border-collapse:collapse}
+.ffgrid th,.ffgrid td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.ffgrid th{font:9px var(--mono);letter-spacing:.12em;color:var(--lo);text-transform:uppercase;font-weight:400;border-bottom:1px solid var(--line)}
+.ffgrid td{font-size:12px;color:var(--mid)}
+.ffgrid td:first-child{width:140px;color:var(--lo);font:10px var(--mono);letter-spacing:.04em}
+.ffgrid .yes{color:var(--ok)}
+.ffgrid .no{color:var(--warn)}
+.spin{display:inline-block;font:9px var(--mono);padding:1px 6px;border-radius:2px;border:1px solid var(--line-strong);color:var(--mid);margin:1px 3px 1px 0}
+
+/* architecture */
+.arch-flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:8px}
+.stage{
+  flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:var(--r);
+  background:var(--panel);padding:10px;position:relative;
+}
+.stage + .stage{margin-left:14px}
+.stage + .stage::before{
+  content:'→';position:absolute;left:-11px;top:50%;transform:translateY(-50%);
+  color:var(--dim);font:13px var(--mono);
+}
+.stage .num{font:9px var(--mono);color:var(--accent);letter-spacing:.1em}
+.stage h4{margin:7px 0 8px;font-size:13px;font-weight:600;letter-spacing:-.01em}
+.stage .io{font:10px/1.5 var(--mono);color:var(--mid)}
+.stage .io b{color:var(--lo);font-weight:400;display:inline-block;width:30px}
+.stage .field{margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);font:9px/1.6 var(--mono);color:var(--lo)}
+.stage .field b{color:var(--alt);font-weight:500}
+.adapters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:18px}
+.adap{border:1px dashed var(--line-strong);border-radius:var(--r);padding:10px;text-align:center;background:var(--panel)}
+.adap b{display:block;font:10px var(--mono);letter-spacing:.1em;color:var(--mid);text-transform:uppercase}
+.adap span{font:9px var(--mono);color:var(--dim)}
+.sectitle{font:10px var(--mono);letter-spacing:.14em;color:var(--lo);text-transform:uppercase;margin:24px 0 10px;display:flex;align-items:center;gap:10px}
+.sectitle::after{content:'';flex:1;height:1px;background:var(--line)}
+.notecard{border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:var(--r);background:var(--panel);padding:12px 14px;font-size:12px;color:var(--mid);line-height:1.55;max-width:860px}
+.notecard b{color:var(--hi);font-weight:600}
+
+/* source graph */
+.graphwrap{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:8px}
+svg.graph{width:100%;height:340px;display:block}
+.gnode circle{stroke:var(--bg);stroke-width:2}
+.gnode text{font:10px var(--mono);fill:var(--mid)}
+.gedge{stroke:var(--line-strong);stroke-width:1;fill:none}
+.gedge.hot{stroke:var(--accent);stroke-dasharray:3 3}
+
+/* right rail panels */
+.blind{border:1px solid var(--line);border-left:2px solid var(--warn);border-radius:var(--r);background:var(--panel-2);padding:10px;margin-bottom:8px}
+.blind .h{font-size:12px;color:var(--hi);font-weight:500}
+.blind .d{font:10px/1.5 var(--mono);color:var(--lo);margin-top:5px}
+.trace{display:flex;flex-direction:column;gap:0}
+.tstep{display:flex;gap:9px;position:relative;padding-bottom:13px}
+.tstep::before{content:'';position:absolute;left:4px;top:11px;bottom:0;width:1px;background:var(--line-strong)}
+.tstep:last-child::before{display:none}
+.tstep .dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--center);background:var(--panel);flex:none;margin-top:2px;position:relative;z-index:1}
+.tstep:first-child .dot{border-color:var(--accent);background:var(--accent)}
+.tstep b{display:block;font-size:11px;font-weight:500;color:var(--hi)}
+.tstep span{font:10px/1.5 var(--mono);color:var(--lo)}
+.legend{display:flex;flex-direction:column;gap:7px}
+.lrow{display:flex;align-items:center;gap:8px;font:10px var(--mono);color:var(--mid)}
+.lrow i{width:7px;height:7px;border-radius:2px;flex:none}
+.lrow em{margin-left:auto;color:var(--dim);font-style:normal}
+
+/* footer */
+.foot{display:flex;align-items:center;gap:18px;padding:0 12px;border-top:1px solid var(--line);background:var(--panel);font:9px var(--mono);letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+.foot .spacer{flex:1}
+.foot b{color:var(--mid);font-weight:500}
+
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes grow{from{width:0}}
+.rise{animation:rise .5s both}
+@media(max-width:1100px){.grid{grid-template-columns:196px minmax(0,1fr) 250px}.cols.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.rail{display:none}.app{grid-template-rows:auto 1fr auto;height:auto;min-height:100vh}body{overflow:auto}.topgroup:nth-of-type(3){display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="top">
+    <div class="brand">
+      <div class="mark">PARALLA<i>X</i></div>
+      <small>perspective engine</small>
+    </div>
+    <div class="topgroup">
+      <span class="lbl">Domain</span>
+      <button class="select" id="domainBtn"><span class="dot"></span><span id="domainName">Politics</span><span class="caret">▾</span></button>
+    </div>
+    <div class="topgroup">
+      <span class="lbl">Medium</span>
+      <div class="chips" id="modChips"></div>
+    </div>
+    <div class="topgroup">
+      <span class="lbl">Search</span>
+      <div class="select" style="min-width:140px;justify-content:space-between"><span style="color:var(--dim)">topic / entity / claim</span><span class="caret">⌕</span></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="status"><span class="pulse"></span><span id="statusTxt">INDEX 4 · SOURCES 16</span></div>
+  </header>
+
+  <!-- GRID -->
+  <div class="grid">
+
+    <!-- LEFT RAIL -->
+    <aside class="rail">
+      <section class="rsec">
+        <div class="rhead"><span>Domains</span><span class="n">04</span></div>
+        <div id="domainList"></div>
+      </section>
+      <section class="rsec">
+        <div class="rhead"><span>Spectrum axes</span><span class="n" id="axisCount">02</span></div>
+        <div class="axis" id="axisList"></div>
+      </section>
+      <section class="rsec" style="flex:1;border-bottom:0">
+        <div class="rhead"><span>Cases</span><span class="n" id="caseCount">02</span></div>
+        <div id="caseList"></div>
+      </section>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="casehead">
+        <div class="crumb"><span id="crumbDomain">POLITICS</span><span style="color:var(--dim)">/</span><span id="crumbCase">CASE 01</span><span style="color:var(--dim)">/</span><b id="crumbMod">ALL MEDIA</b></div>
+        <h1 class="ctitle" id="caseTitle">—</h1>
+        <div class="factcore"><span class="tag">Fact core</span><span id="factCore"></span></div>
+        <div class="metrics">
+          <div class="metric"><div class="v" id="mSources">—</div><div class="k">Sources</div></div>
+          <div class="metric"><div class="v" id="mSpread">—</div><div class="k">Frame spread</div></div>
+          <div class="metric"><div class="v" id="mBlind">—</div><div class="k">Blindspots</div></div>
+          <div class="metric"><div class="v" id="mFresh">—</div><div class="k">Last signal</div></div>
+        </div>
+      </div>
+
+      <nav class="tabs" id="tabs">
+        <button class="tab" data-view="compare"><span class="idx">01</span> Compare</button>
+        <button class="tab" data-view="frame"><span class="idx">02</span> Fact / Frame</button>
+        <button class="tab" data-view="arch"><span class="idx">03</span> Architecture</button>
+        <button class="tab" data-view="graph"><span class="idx">04</span> Source graph</button>
+        <div class="spacer"></div>
+        <span class="filterinfo" id="filterInfo">ALL MEDIA</span>
+      </nav>
+
+      <div class="view scroll" id="view"></div>
+    </main>
+
+    <!-- RIGHT RAIL -->
+    <aside class="rail right">
+      <section class="rsec">
+        <div class="rhead"><span>Blindspots</span><span class="n" id="blindN">—</span></div>
+        <div id="blindList"></div>
+      </section>
+      <section class="rsec">
+        <div class="rhead"><span>Primary trace</span><span class="n">04</span></div>
+        <div class="trace" id="traceList"></div>
+      </section>
+      <section class="rsec" style="flex:1;border-bottom:0">
+        <div class="rhead"><span>Legend</span></div>
+        <div class="legend" id="legend"></div>
+        <div class="sectitle" style="margin-top:18px">Case vector</div>
+        <div class="rb" style="margin-bottom:6px"><i id="miniBar1"></i><i id="miniBar2"></i><i id="miniBar3"></i><i id="miniBar4"></i></div>
+        <div class="rbticks"><span id="minL">—</span><span id="minR">—</span></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="foot">
+    <span>PARALLAX / PROTOTYPE</span>
+    <span>BUILD 2026-11-20</span>
+    <span class="spacer"></span>
+    <span><b>SPACE</b> SWITCH VIEW</span>
+    <span><b>1–4</b> DOMAINS</span>
+  </footer>
+</div>
+
+<script>
+/* ── data model ─────────────────────────────────────────────────────── */
+const S=(outlet,camp,medium,score,headline,loaded,primary,time)=>({outlet,camp,medium,score,headline,loaded,primary,time});
+
+const DOMAINS={
+  politics:{
+    label:'Politics', code:'POL', axes:[['Institutional','Oppositional'],['National','Local']],
+    camps:[
+      {id:'left',label:'Left',color:'var(--left)'},
+      {id:'center',label:'Center',color:'var(--center)'},
+      {id:'right',label:'Right',color:'var(--right)'}
+    ],
+    cases:[{
+      kicker:'CASE 01', title:'Emergency housing vote passes after late amendment',
+      facts:['Vote 214–198','Amendment added 22:40','Effective 1 March','Three abstentions'],
+      spread:0.82, fresh:'12m',
+      blind:[
+        {h:'Rural coverage absent',d:'0 of 16 outlets filed from outside the capital'},
+        {h:'Tenant voices missing',d:'No first-party testimony in any of the 16 items'}
+      ],
+      trace:[
+        {b:'Committee record',s:'primary · tabled 08:12'},
+        {b:'Amendment text',s:'primary · version 3'},
+        {b:'Floor transcript',s:'primary · 22:40'},
+        {b:'16 secondary items',s:'derived · 12m window'}
+      ],
+      sources:[
+        S('The Ledger','left','text',81,'Housing bill clears despite cuts to tenant protections',['cuts','despite'],'committee record','09:04'),
+        S('Civic Wire','left','audio',74,'Late-night vote narrows renter safeguards',['late-night','narrows'],'floor transcript','09:20'),
+        S('Meridian','center','text',93,'House passes amended housing measure, 214–198',[],'committee record','08:58'),
+        S('The Standard','center','video',88,'What the housing amendment changes',[],'amendment text','10:15'),
+        S('North Post','right','text',69,'Emergency housing power expands state reach',['expands','power'],'floor transcript','09:41'),
+        S('Signal Radio','right','audio',62,'Bureaucrats rewrite housing rules after deadline',['bureaucrats','rewrite'],'amendment text','11:02')
+      ]
+    },{
+      kicker:'CASE 02', title:'Inspector general releases procurement audit',
+      facts:['Audit 118 pages','4 contracts flagged','$26m value','Response due 30 days'],
+      spread:0.61, fresh:'3h',
+      blind:[{h:'Local press silent',d:'Only national desks carried the audit'}],
+      trace:[{b:'Audit PDF',s:'primary · 118 pp'},{b:'Contract register',s:'primary · 4 rows'},{b:'Agency reply',s:'primary · pending'},{b:'9 secondary items',s:'derived · 3h'}],
+      sources:[
+        S('The Ledger','left','text',88,'Audit flags $26m in no-bid contracts',['no-bid'],'audit PDF','07:30'),
+        S('Meridian','center','text',95,'Inspector general finds four procurement gaps',[],'audit PDF','07:12'),
+        S('The Standard','center','text',90,'Agency given 30 days on audit findings',[],'agency reply','08:01'),
+        S('North Post','right','text',71,'Audit rehashes settled contracting practice',['rehashes'],'contract register','09:10')
+      ]
+    }]
+  },
+  music:{
+    label:'Music', code:'MUS', axes:[['Commercial','Underground'],['Critic','Crowd']],
+    camps:[
+      {id:'main',label:'Mainstream',color:'var(--right)'},
+      {id:'indie',label:'Indie',color:'var(--alt)'},
+      {id:'academic',label:'Academic',color:'var(--left)'},
+      {id:'crowd',label:'Crowd',color:'var(--alt2)'}
+    ],
+    cases:[{
+      kicker:'CASE 01', title:'“Static Bloom” — second album, week one',
+      facts:['Released 14 Nov','11 tracks','41 min runtime','3 singles'],
+      spread:0.91, fresh:'26m',
+      blind:[
+        {h:'Bandcamp thread ignored',d:'Crowd discussion absent from press roundups'},
+        {h:'Production credit missing',d:'Engineer named in liner notes, not in reviews'}
+      ],
+      trace:[{b:'Mastered stems',s:'primary · 11 files'},{b:'Artist interview',s:'primary · 42m'},{b:'Liner notes',s:'primary · PDF'},{b:'14 reviews',s:'derived · 26m'}],
+      sources:[
+        S('Chart Desk','main','text',64,'Pop record of the week, built for arenas',['arenas'],'artist interview','08:10'),
+        S('Fader Weekly','indie','audio',77,'A band resisting the rollout algorithm',['resisting'],'artist interview','09:22'),
+        S('Note Journal','academic','text',92,'Harmonic stasis as structural device',[],'mastered stems','10:05'),
+        S('Rate the Rate','crowd','text',58,'Over-produced and under-written',['over-produced','under-written'],'liner notes','11:40'),
+        S('Listening Room','indie','audio',80,'Textures reward the second listen',[],'mastered stems','12:15'),
+        S('Signal Radio','crowd','video',55,'Everyone is talking about this record',['everyone'],'14 reviews','13:02')
+      ]
+    },{
+      kicker:'CASE 02', title:'Festival lineup leaks ahead of announcement',
+      facts:['18 acts listed','3 stages','June dates','4 headliners'],
+      spread:0.74, fresh:'1h',
+      blind:[{h:'Ticket data absent',d:'No outlet checked resale pricing'}],
+      trace:[{b:'Leaked poster',s:'primary · image'},{b:'Venue schedule',s:'primary · 3 rows'},{b:'Promoter silence',s:'primary · none'},{b:'7 items',s:'derived · 1h'}],
+      sources:[
+        S('Chart Desk','main','text',72,'Lineup leans safe with familiar headliners',['safe'],'leaked poster','08:30'),
+        S('Fader Weekly','indie','text',81,'Deep cuts buried on the third stage',['buried'],'venue schedule','09:10'),
+        S('Note Journal','academic','text',89,'Booking pattern mirrors 2019',[],'venue schedule','10:00'),
+        S('Rate the Rate','crowd','text',54,'This is the worst lineup in years',['worst'],'leaked poster','10:45')
+      ]
+    }]
+  },
+  tech:{
+    label:'Technology', code:'TEC', axes:[['Industry','Community'],['Hype','Peer review']],
+    camps:[
+      {id:'corp',label:'Corporate',color:'var(--right)'},
+      {id:'oss',label:'Open source',color:'var(--alt)'},
+      {id:'acad',label:'Academic',color:'var(--left)'},
+      {id:'press',label:'Tech press',color:'var(--warn)'}
+    ],
+    cases:[{
+      kicker:'CASE 01', title:'Chip maker publishes new architecture benchmark',
+      facts:['2.1× claimed gain','28-page PDF','Sample date Q2','3 workloads'],
+      spread:0.86, fresh:'40m',
+      blind:[
+        {h:'Energy figures absent',d:'No outlet reported wattage in the table'},
+        {h:'No independent run',d:'Zero third-party reproductions cited'}
+      ],
+      trace:[{b:'Benchmark PDF',s:'primary · 28 pp'},{b:'Repo commit',s:'primary · hash 9e3'},{b:'Issue thread',s:'primary · 61 posts'},{b:'11 items',s:'derived · 40m'}],
+      sources:[
+        S(' silicon desk','press','text',71,'Chip maker claims 2.1× leap over prior generation',['claims','leap'],'benchmark PDF','07:44'),
+        S('The Stack','oss','text',84,'Independent build cannot reproduce headline number',['cannot','headline'],'repo commit','08:12'),
+        S('Systems Review','acad','text',94,'Three workloads, no power measurement',[],'benchmark PDF','09:00'),
+        S('Boardroom','corp','video',66,'A decisive step forward for the platform',['decisive'],'benchmark PDF','09:30'),
+        S('Kernel Notes','oss','audio',79,'Compiler flags change the result',[],'issue thread','10:18'),
+        S('Silicon Report','press','text',68,'Revolutionary silicon arrives early',['revolutionary'],'benchmark PDF','11:05')
+      ]
+    },{
+      kicker:'CASE 02', title:'Foundation adopts new license text',
+      facts:['Vote 9–3','Effective 1 Dec','2 clauses changed','60-day grace'],
+      spread:0.55, fresh:'2h',
+      blind:[{h:'Downstream users quiet',d:'No consumer of the project quoted'}],
+      trace:[{b:'License diff',s:'primary · 2 clauses'},{b:'Board minutes',s:'primary · 9–3'},{b:'Mailing list',s:'primary · 204 posts'},{b:'6 items',s:'derived · 2h'}],
+      sources:[
+        S('The Stack','oss','text',86,'License change narrows field of use',['narrows'],'license diff','08:00'),
+        S('Boardroom','corp','text',73,'Foundation aligns license with contributors',['aligns'],'board minutes','08:40'),
+        S('Systems Review','acad','text',91,'Two clauses, measured against prior text',[],'license diff','09:15'),
+        S('Kernel Notes','oss','audio',68,'Grace period too short for packagers',['too short'],'mailing list','10:02')
+      ]
+    }]
+  },
+  climate:{
+    label:'Climate', code:'CLM', axes:[['Industry','Policy'],['Evidence','Precaution']],
+    camps:[
+      {id:'ind',label:'Industry',color:'var(--right)'},
+      {id:'pol',label:'Policy',color:'var(--left)'},
+      {id:'act',label:'Advocacy',color:'var(--alt)'},
+      {id:'skp',label:'Skeptic',color:'var(--warn)'}
+    ],
+    cases:[{
+      kicker:'CASE 01', title:'Carbon budget report sets 2035 pathway',
+      facts:['420 pages','1.5°C pathway','7 sectors','2026 baseline'],
+      spread:0.79, fresh:'18m',
+      blind:[
+        {h:'Global south missing',d:'2 of 420 pages cover adaptation finance'},
+        {h:'Sector detail thin',d:'No item quoted the agriculture annex'}
+      ],
+      trace:[{b:'Report PDF',s:'primary · 420 pp'},{b:'Data tables',s:'primary · 7 sectors'},{b:'Author list',s:'primary · 62 names'},{b:'13 items',s:'derived · 18m'}],
+      sources:[
+        S('Policy Digest','pol','text',90,'Report sets binding 2035 pathway',['binding'],'report PDF','07:20'),
+        S('Green Wire','act','audio',71,'Pathway still too slow for 1.5°C',['too slow'],'report PDF','07:55'),
+        S('North Post','skp','text',58,'Model assumes unrealistic transition speed',['unrealistic'],'data tables','08:30'),
+        S('Carbon Desk','ind','text',76,'Industry welcomes flexible sector targets',['welcomes'],'report PDF','09:12'),
+        S('Field Notes','act','video',68,'Adaptation finance left off the page',['left off'],'data tables','10:00'),
+        S('Meridian','pol','text',94,'Seven sectors mapped to 2035 budget',[],'author list','10:40')
+      ]
+    },{
+      kicker:'CASE 02', title:'Grid operator revises interconnection queue',
+      facts:['Queue 310 GW','Rules changed','Fee tier added','Oct deadline'],
+      spread:0.63, fresh:'4h',
+      blind:[{h:'Developer data absent',d:'No project-level queue data published'}],
+      trace:[{b:'Queue file',s:'primary · 310 GW'},{b:'Rule text',s:'primary · rev 4'},{b:'Comment log',s:'primary · 88 filings'},{b:'8 items',s:'derived · 4h'}],
+      sources:[
+        S('Carbon Desk','ind','text',74,'Queue reform unlocks backlog',['unlocks'],'rule text','08:10'),
+        S('Green Wire','act','audio',69,'New fee stalls small developers',['stalls'],'comment log','08:50'),
+        S('Policy Digest','pol','text',92,'Interconnection rules revised, effective October',[],'queue file','09:30'),
+        S('North Post','skp','text',61,'Queue inflated by speculative projects',['inflated'],'queue file','10:20')
+      ]
+    }]
+  }
+};
+
+/* ── state ──────────────────────────────────────────────────────────── */
+const state={domain:'politics',caseIdx:0,view:'compare',mods:new Set(['text','audio','video','image'])};
+const ALL_MODS=['text','audio','video','image'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dom=()=>DOMAINS[state.domain];
+const cas=()=>dom().cases[state.caseIdx];
+
+/* ── render: chrome ────────────────────────────────────────────────── */
+function renderChrome(){
+  $('#domainName').textContent=dom().label;
+  document.title='PARALLAX — '+dom().label+' / prototype';
+  $('#crumbDomain').textContent=dom().code;
+  $('#crumbCase').textContent=cas().kicker;
+  const activeMods=[...state.mods];
+  $('#crumbMod').textContent=activeMods.length===4?'ALL MEDIA':activeMods.join(' · ').toUpperCase();
+  $('#filterInfo').textContent=activeMods.length===4?'ALL MEDIA':activeMods.join(' / ').toUpperCase();
+  $('#statusTxt').textContent=`INDEX 4 · SOURCES ${Object.values(DOMAINS).reduce((a,d)=>a+d.cases.reduce((b,c)=>b+c.sources.length,0),0)}`;
+
+  $('#domainList').innerHTML=Object.entries(DOMAINS).map(([id,d],i)=>`
+    <button class="dom" data-domain="${id}" aria-selected="${id===state.domain}">
+      <span class="bar"></span><span class="tx"><b>${d.label}</b><span>${d.code} · ${d.cases.length} cases</span></span>
+    </button>`).join('');
+
+  $('#axisCount').textContent=String(dom().axes.length).padStart(2,'0');
+  $('#axisList').innerHTML=dom().axes.map(a=>`<div class="axisrow"><span>${a[0]}</span><em>↔</em><span>${a[1]}</span></div>`).join('');
+
+  $('#caseCount').textContent=String(dom().cases.length).padStart(2,'0');
+  $('#caseList').innerHTML=dom().cases.map((c,i)=>`
+    <button class="case" data-case="${i}" aria-selected="${i===state.caseIdx}">
+      <div class="k">${c.kicker}</div><div class="t">${esc(c.title)}</div>
+      <div class="m"><span>${c.sources.length} src</span><span>spread ${spreadOf(c.sources).toFixed(2)}</span><span>${c.fresh}</span></div>
+    </button>`).join('');
+
+  $('#modChips').innerHTML=ALL_MODS.map(m=>`
+    <button class="chip" data-mod="${m}" aria-pressed="${state.mods.has(m)}">${m}<b>${cas().sources.filter(s=>s.medium===m).length}</b></button>`).join('');
+
+  document.querySelectorAll('#tabs .tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===state.view));
+}
+
+/* ── render: case header ───────────────────────────────────────────── */
+function renderHead(){
+  const c=cas();
+  $('#caseTitle').textContent=c.title;
+  $('#factCore').innerHTML=c.facts.map(f=>`<span class="fact">${esc(f)}</span>`).join('');
+  $('#mSources').innerHTML=`${visibleSources().length}<small>/${c.sources.length}</small>`;
+  $('#mSpread').textContent=spreadOf(visibleSources()).toFixed(2);
+  $('#mBlind').textContent=String(c.blind.length).padStart(2,'0');
+  $('#mFresh').textContent=c.fresh;
+  $('#blindN').textContent=String(c.blind.length).padStart(2,'0');
+  $('#blindList').innerHTML=c.blind.map(b=>`<div class="blind"><div class="h">${esc(b.h)}</div><div class="d">${esc(b.d)}</div></div>`).join('');
+  $('#traceList').innerHTML=c.trace.map(t=>`<div class="tstep"><span class="dot"></span><span><b>${esc(t.b)}</b><span>${esc(t.s)}</span></span></div>`).join('');
+  $('#legend').innerHTML=dom().camps.map(p=>`<div class="lrow"><i style="background:${p.color}"></i>${p.label}<em>${visibleSources().filter(s=>s.camp===p.id).length}</em></div>`).join('');
+  const shares=dom().camps.map(p=>visibleSources().filter(s=>s.camp===p.id).length);
+  const total=shares.reduce((a,b)=>a+b,0)||1;
+  const colors=dom().camps.map(p=>p.color);
+  ['miniBar1','miniBar2','miniBar3','miniBar4'].forEach((id,i)=>{
+    const el=$('#'+id); if(el){el.style.width=(shares[i]||0)/total*100+'%';el.style.background=colors[i]||'transparent';}
+  });
+  $('#minL').textContent=dom().axes[0][0];$('#minR').textContent=dom().axes[0][1];
+}
+
+function visibleSources(){return cas().sources.filter(s=>state.mods.has(s.medium));}
+function spreadOf(srcs){
+  const n=dom().camps.length, t=srcs.length||1;
+  const shares=dom().camps.map(p=>srcs.filter(s=>s.camp===p.id).length/t);
+  const uneven=shares.reduce((a,b)=>a+b*b,0);
+  const max=1-1/n;
+  return max?Math.min(1,(1-uneven)/max):0;
+}
+
+/* ── views ─────────────────────────────────────────────────────────── */
+function ribbon(){
+  const camps=dom().camps, srcs=visibleSources(), total=srcs.length||1;
+  const shares=camps.map(p=>srcs.filter(s=>s.camp===p.id).length/total*100);
+  return `<div class="ribbon">
+    <div class="rl"><span>${dom().axes[0][0]}</span><span>Coverage share / ${total} sources</span><span>${dom().axes[0][1]}</span></div>
+    <div class="rb">${camps.map((p,i)=>`<i style="width:${shares[i]}%;background:${p.color}"></i>`).join('')}</div>
+    <div class="rbticks">${camps.map((p,i)=>`<span style="color:${p.color}">${p.label} ${Math.round(shares[i]||0)}%</span>`).join('')}</div>
+  </div>`;
+}
+
+function viewCompare(){
+  const srcs=visibleSources(), camps=dom().camps;
+  const cards=camps.map((p,i)=>{
+    const list=srcs.filter(s=>s.camp===p.id);
+    const s=list[0];
+    if(!s) return `<div class="campcard" style="opacity:.4"><div class="top" style="background:${p.color}"></div><div class="body"><div class="campname"><b>${p.label}</b><span class="share">0%</span></div><div class="headline" style="color:var(--dim)">No signal in this filter</div></div></div>`;
+    return `<div class="campcard" style="animation-delay:${i*60}ms">
+      <div class="top" style="background:${p.color}"></div>
+      <div class="body">
+        <div class="campname"><b>${p.label}</b><span class="share">${list.length} src</span></div>
+        <div style="margin-top:7px"><span class="modtag">${s.medium}</span> <span class="modtag">${s.time}</span></div>
+        <div class="headline">${esc(s.headline)}</div>
+        <div class="loaded">${s.loaded.length?s.loaded.map(w=>`<span>${esc(w)}</span>`).join(''):'<span style="color:var(--ok);background:transparent;border-color:var(--line)">neutral</span>'}</div>
+        <div class="cardsrc"><span class="o">${esc(s.outlet)}</span><span class="sc" style="color:${s.score>80?'var(--ok)':s.score>65?'var(--warn)':'var(--bad)'}">F ${s.score}</span></div>
+        <div class="primary">↳ primary · <span class="lnk">${esc(s.primary)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  const cls=camps.length===3?'c3':camps.length===4?'c4':'c2';
+  return ribbon()+`<div class="sectitle">Frame comparison · first signal per camp</div><div class="cols ${cls}">${cards}</div>
+  <div class="sectitle">Full source set</div>
+  <table class="ffgrid"><thead><tr><th>Camp</th><th>Outlet</th><th>Medium</th><th>Framing</th><th>Loaded language</th><th>Factuality</th><th>Primary</th></tr></thead><tbody>
+  ${srcs.map(s=>{const p=camps.find(x=>x.id===s.camp);return `<tr>
+    <td><span style="color:${p.color}">●</span> ${p.label}</td><td>${esc(s.outlet)}</td><td>${s.medium}</td><td>${esc(s.headline)}</td>
+    <td>${s.loaded.map(w=>`<span class="spin">${esc(w)}</span>`).join('')||'<span class="yes">—</span>'}</td>
+    <td class="${s.score>80?'yes':s.score>65?'no':''}">${s.score}</td><td>${esc(s.primary)}</td></tr>`}).join('')}
+  </tbody></table>`;
+}
+
+function viewFrame(){
+  const c=cas(), camps=dom().camps, srcs=visibleSources();
+  const disputed=srcs.filter(s=>s.loaded.length).slice(0,4);
+  return ribbon()+`
+  <div class="sectitle">Consensus · agreed facts</div>
+  <div class="notecard">All <b>${srcs.length}</b> visible items agree on ${c.facts.map(f=>`<b>${esc(f)}</b>`).join(', ')}. These enter the fact core unchanged; framing is stripped.</div>
+  <div class="sectitle">Divergence · narrative spin</div>
+  <table class="ffgrid"><thead><tr><th>Camp</th><th>Version</th><th>Markers</th><th>Read</th></tr></thead><tbody>
+  ${disputed.map(s=>{const p=camps.find(x=>x.id===s.camp);return `<tr>
+    <td><span style="color:${p.color}">●</span> ${p.label}</td>
+    <td>${esc(s.headline)}</td>
+    <td>${s.loaded.map(w=>`<span class="spin">${esc(w)}</span>`).join('')}</td>
+    <td style="color:var(--lo);font:10px var(--mono)">stance / axis ${dom().axes[0][0]}↔${dom().axes[0][1]}</td></tr>`}).join('')||'<tr><td colspan="4" style="color:var(--ok)">No loaded language in visible set</td></tr>'}
+  </tbody></table>
+  <div class="sectitle">Blindspots · absent from every source</div>
+  ${c.blind.map(b=>`<div class="blind" style="max-width:760px"><div class="h">${esc(b.h)}</div><div class="d">${esc(b.d)}</div></div>`).join('')}
+  <div class="sectitle">Trace · commentary to origin</div>
+  <div style="max-width:600px" class="trace">${c.trace.map((t,i)=>`<div class="tstep"><span class="dot"></span><span><b>0${i+1} · ${esc(t.b)}</b><span>${esc(t.s)}</span></span></div>`).join('')}</div>`;
+}
+
+const STAGES=[
+  {n:'01',t:'Ingest',io:[['in','RSS · API · scrape · stream'],['out','raw item + provenance']],f:'<b>Data pipelines</b> · modality adapters · schema normalization'},
+  {n:'02',t:'Cluster',io:[['in','raw item + provenance'],['out','event / artifact bucket']],f:'<b>Event clustering</b> · entity resolution · semantic similarity'},
+  {n:'03',t:'Classify',io:[['in','event bucket'],['out','position on topic axis']],f:'<b>Stance detection</b> · framing analysis · sentiment'},
+  {n:'04',t:'Deconstruct',io:[['in','positioned items'],['out','fact core + narrative spin']],f:'<b>NLP</b> · claim extraction · loaded-language tagging'},
+  {n:'05',t:'Trace',io:[['in','secondary items'],['out','primary-source chain']],f:'<b>Graph analysis</b> · citation + ownership networks'},
+  {n:'06',t:'Synthesize',io:[['in','all of above'],['out','de-biased feed']],f:'<b>Information retrieval</b> · recommendation that breaks bubbles'}
+];
+function viewArch(){
+  return `
+  <div class="sectitle">Pipeline · general across every topic and medium</div>
+  <div class="arch-flow">${STAGES.map(s=>`<div class="stage">
+    <div class="num">${s.n}</div><h4>${s.t}</h4>
+    <div class="io">${s.io.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('')}</div>
+    <div class="field">${s.f}</div>
+  </div>`).join('')}</div>
+  <div class="sectitle">Modality adapters · same pipeline, any medium</div>
+  <div class="adapters">
+    <div class="adap"><b>Text</b><span>article · post · PDF</span></div>
+    <div class="adap"><b>Audio</b><span>podcast · broadcast · voice</span></div>
+    <div class="adap"><b>Video</b><span>broadcast · clip · stream</span></div>
+    <div class="adap"><b>Image</b><span>poster · chart · frame</span></div>
+    <div class="adap"><b>Data</b><span>table · dataset · log</span></div>
+  </div>
+  <div class="sectitle">Spectrum config · domain-defined axes</div>
+  <div class="notecard">Left / Center / Right is one instance. PARALLAX reads a <b>spectrum config</b> per domain. Active config: <b>${dom().axes.map(a=>a[0]+' ↔ '+a[1]).join(' · ')}</b>. Camps: <b>${dom().camps.map(p=>p.label).join(', ')}</b>. Swap the config, keep the pipeline.</div>
+  <div class="sectitle">Invariants · what must stay true</div>
+  <table class="ffgrid"><thead><tr><th>Invariant</th><th>Mechanism</th><th>Failure if dropped</th></tr></thead><tbody>
+    <tr><td>Same event, many angles</td><td>Cluster before classify</td><td>Comparing different stories</td></tr>
+    <tr><td>Fact ≠ framing</td><td>Deconstruct stage</td><td>Consensus polluted by spin</td></tr>
+    <tr><td>Trace to origin</td><td>Graph stage</td><td>Summary mistaken for source</td></tr>
+    <tr><td>Absence is signal</td><td>Blindspot scan</td><td>Filter bubble goes unseen</td></tr>
+  </tbody></table>`;
+}
+
+function viewGraph(){
+  const camps=dom().camps, srcs=visibleSources();
+  const W=900,H=340,cx=W/2,cy=H/2;
+  const nodes=srcs.map((s,i)=>{
+    const a=(i/srcs.length)*Math.PI*2-Math.PI/2;
+    return {...s,x:cx+Math.cos(a)*250,y:cy+Math.sin(a)*120};
+  });
+  const primarySet=[...new Set(srcs.map(s=>s.primary))];
+  const edges=nodes.map(n=>`<path class="gedge" d="M${cx},${cy} Q${(cx+n.x)/2+20},${(cy+n.y)/2-20} ${n.x},${n.y}"/>`).join('');
+  const dots=nodes.map((n,i)=>{const p=camps.find(x=>x.id===n.camp);return `<g class="gnode"><circle cx="${n.x}" cy="${n.y}" r="7" fill="${p.color}"/><text x="${n.x+11}" y="${n.y+3}">${esc(n.outlet)} · F${n.score}</text></g>`}).join('');
+  const prim=primarySet.map((p,i)=>`<g class="gnode"><circle cx="${cx}" cy="${cy-4+i*16}" r="3" fill="var(--accent)"/><text x="${cx+10}" y="${cy+i*16}">${esc(p)}</text></g>`).join('');
+  return `<div class="sectitle">Source graph · ${srcs.length} outlets · ${primarySet.length} origins</div>
+  <div class="graphwrap"><svg class="graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <line class="gedge hot" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-30}"/>
+    ${edges}${dots}${prim}
+    <text x="14" y="24" style="font:9px var(--mono);fill:var(--dim);letter-spacing:.1em">PRIMARY ORIGINS / CENTER</text>
+    <text x="14" y="${H-14}" style="font:9px var(--mono);fill:var(--dim);letter-spacing:.1em">SECONDARY OUTLETS / PERIMETER · COLOR = CAMP</text>
+  </svg></div>
+  <div class="sectitle">Ownership · narrative spread</div>
+  <div class="notecard">Edges connect each secondary item to its primary origin. Shared origins with divergent framing mark a <b>framing split</b>; origins with no perimeter edge mark a <b>blindspot</b>.</div>`;
+}
+
+function renderView(){
+  const map={compare:viewCompare,frame:viewFrame,arch:viewArch,graph:viewGraph};
+  $('#view').innerHTML=map[state.view]();
+  $('#view').scrollTop=0;
+}
+
+function renderAll(){renderChrome();renderHead();renderView();}
+
+/* ── events ─────────────────────────────────────────────────────────── */
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-domain]'); if(d){state.domain=d.dataset.domain;state.caseIdx=0;renderAll();return;}
+  const c=e.target.closest('[data-case]'); if(c){state.caseIdx=+c.dataset.case;renderHead();renderView();renderChrome();return;}
+  const m=e.target.closest('[data-mod]'); if(m){const k=m.dataset.mod;state.mods.has(k)?state.mods.delete(k):state.mods.add(k);renderAll();return;}
+  const t=e.target.closest('[data-view]'); if(t){state.view=t.dataset.view;renderChrome();renderView();return;}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key===' '){e.preventDefault();const v=['compare','frame','arch','graph'];state.view=v[(v.indexOf(state.view)+1)%v.length];renderChrome();renderView();}
+  if(/^[1-4]$/.test(e.key)){const k=Object.keys(DOMAINS)[+e.key-1];if(k){state.domain=k;state.caseIdx=0;renderAll();}}
+});
+
+renderAll();
+</script>
+</body>
+</html>
