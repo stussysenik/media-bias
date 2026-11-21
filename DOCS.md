@@ -9,7 +9,9 @@ Role: active state and task ledger. Source of truth is `JOURNAL.md`.
 - Owner image: `SCR-20261121-cjnq.png` — input text → 6 outlet cards → persona question
 - Plan: `tasks/plan.md`
 - Status: five views built, accessibility pass done, link previews added, visually verified (2026-11-21)
-- Commit: `b1d3faa feat(app): parallax five views` on `main` — no push (owner gate); link-preview batch uncommitted
+- Commit: `1ecf6e2 feat(app): finalize parallax prototype` on `main`; previous `b1d3faa feat(app): parallax five views`
+- Remote: `https://github.com/stussysenik/media-bias` (private) — pushed and verified
+- Verified push: local HEAD `1ecf6e26ba11d12df6c693cc01985329515dd075` == `git ls-remote origin refs/heads/main` == upstream; clean working tree
 - Build rules: `docs/BUILD_CONTRACT.md` — eight distilled prompt rules plus the accessibility final gate
 - Research: `docs/research/2026-11-21-{asgeirtj,x1xhlol}-prompts.md`
 - Link previews: `PreviewArt` (asset-free deterministic SVG `<Image>`) + `LinkPreview` unfurl card in `apps/mobile/src/ui.tsx`; Feed thumbnails and expand card in `apps/mobile/app/(tabs)/index.tsx`
