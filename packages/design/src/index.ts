@@ -8,7 +8,8 @@ export const t = {
   ink: '#17171B',
   ink2: '#4A4A52',
   muted: '#76767E',
-  faint: '#A5A5AC',
+  // AA contrast on white (>=4.5:1); the old faint failed small-text contrast.
+  faint: '#6E6E76',
   accent: '#5B4BD6',
   accentSoft: '#EFEDFF',
   favor: '#1C8659',
@@ -40,3 +41,10 @@ export const stanceColor = (v: Stance) =>
   v === 'favor' ? t.favor : v === 'against' ? t.against : t.neutral;
 export const stanceSoft = (v: Stance) =>
   v === 'favor' ? t.favorSoft : v === 'against' ? t.againstSoft : t.neutralSoft;
+
+// Polarity also travels as a shape, so red/green deficiency never loses meaning.
+export const stanceMark = (v: Stance) =>
+  v === 'favor' ? '+ ' : v === 'against' ? '− ' : '= ';
+
+// Prose ramp: dyslexic readers need room between lines and no justified edges.
+export const reading = { fontSize: 15, lineHeight: 24, letterSpacing: 0.1 } as const;

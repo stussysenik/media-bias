@@ -48,3 +48,34 @@
 - Visual verification (required): captured all five views from the real hydrated static export at 1280×1400 via clean URLs; confirmed 2-column grid has no overlap or clipped cards, thumbnails consistent, tab bar clear on every view
 - Evidence: `docs/mocks/2026-11-21-board/{index,lens,answer,graph,patterns}.png`; `DOCS.md` Active and Tasks updated; no commit, push or PR (owner gate)
 
+## 2026-11-21 — First commit, prompt research, accessible 2D hierarchy
+
+- Committed the verified prototype as `b1d3faa feat(app): parallax five views` on `main` (51 files); no push (owner gate)
+- Mined both prompt repos from primary sources: `docs/research/2026-11-21-asgeirtj-prompts.md` (132 lines) and `docs/research/2026-11-21-x1xhlol-prompts.md` (100 lines)
+- Synthesised the two into one checkable rule set at `docs/BUILD_CONTRACT.md`: eight rules with `path:LINE` citations plus an explicit accessibility final gate, because neither repo covers ADHD/dyslexia/attention/reading order
+- Accessibility pass propagated through tokens/primitives so all five views benefit: `t.faint` → `#6E6E76` for AA on white; `stanceMark` adds `+ / − / =` to every stance tag and loaded-language span; `reading` ramp (15px / 24px / 0.1) on prose; labelled outlet marks and roles/labels/selected state on every Pressable
+- Patterns 2D hierarchy: numbered lenses 01–04, a scan hint stating left-to-right-then-down, and each view row split into identity zone (mark + outlet + frame + stance) above reading zone (headline) — no cramped side columns
+- Verified: `npm test -- --run` 14/14, `npm run typecheck` clean, `expo export --platform web` 11 bundles / 12 routes, zero page errors on all five clean URLs
+- Visual verification (required): re-captured all five views at 1280×1400; confirmed stance marks render, no overlap or clipped text, two-column order stable, dark summary band contrast intact
+- Evidence: `docs/mocks/2026-11-21-board/*.png`, `docs/BUILD_CONTRACT.md`; no push, PR or remote edit (owner gate)
+
+## 2026-11-21 — Link previews: familiar unfurl cards, asset-free
+
+- Owner ask: make GUI patterns instantly recognizable and include preview images for links
+- Added `previewArtUri(seed)` + `PreviewArt` in `apps/mobile/src/ui.tsx`: real `<Image>` from a `data:image/svg+xml` URI, deterministic per seed, four art variants, no paid generation, no remote fetch, no bundled bitmap (paid image generation had failed with `Insufficient balance`)
+- Added `LinkPreview`: the familiar link-unfurl card — preview image on top, host domain + favicon square + ↗ affordance, headline and snippet below; taps call `Linking.openURL(url)` with `accessibilityRole="link"` and a named label
+- Wired in `apps/mobile/app/(tabs)/index.tsx`: each Feed card gets a 56×56 `PreviewArt` thumbnail beside the headline/dek; expanding a card reveals the full `LinkPreview` unfurl for that source section. `Thumb` stays the outlet avatar; `PreviewArt` is the link's preview image — two distinct roles
+- Kept the dense tool aesthetic from the mined rules; no hero banners, no new colour meaning
+- Verified: `npm test -- --run` 14/14, `npm run typecheck` clean, `expo export --platform web` 11 bundles / 12 routes, zero page errors on all five clean URLs; DOM proof on the hydrated surface: 9 SVG preview images on the Feed, expanded card shows link role `Open source at BILLBOARD.COM` and 10 SVG images
+- Visual verification (required for visual deliverable): captured all five views at 1280×1400 from the real hydrated static export via clean URLs; confirmed previews paint on all 9 cards, the expanded unfurl is recognizable as a link card, and Lens/Answer/Graph/Patterns are unchanged with no clipped cards or overlap
+- Evidence: `docs/mocks/2026-11-21-link-previews/{index,index-expanded,lens,answer,graph,patterns}.png`; no commit, push, PR or remote edit (owner gate)
+
+## 2026-11-21 — Release: commit and push to remote
+
+- Owner authorised "push everything to remote" at end of day; publishing gate cleared for this turn only
+- No remote was configured and no matching GitHub repo existed; picked a private repo `stussysenik/media-bias` to match the local folder — private is the safe default for a prototype with research notes and illustrative copy; visibility is reversible on GitHub
+- Fresh gate on the exact shipping tree: `npm test -- --run` 14/14, `npm run typecheck` clean; normal repo, no worktree, on `main`
+- Committed all verified work as one release commit; pushed `main`; verified the remote tip with `git ls-remote origin refs/heads/main` and a remote read of the head commit
+- No PR opened — the owner authorised a push, not a PR; `main` went straight to a fresh remote with no base content to protect
+- Evidence: local `HEAD` vs `git ls-remote` match recorded below in `DOCS.md`
+

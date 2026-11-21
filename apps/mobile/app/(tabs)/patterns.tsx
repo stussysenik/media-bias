@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { s, sp, t, r } from '@parallax/design';
+import { s, sp, t, r, reading } from '@parallax/design';
 import type { CampPattern } from '@parallax/domain';
 import { Shell } from '../../src/shell';
 import { config, outletIndex, patterns } from '../../src/selectors';
@@ -7,7 +7,7 @@ import { AnnotatedText, Eyebrow, Tag, Thumb, useColumns } from '../../src/ui';
 
 const total = patterns.camps.reduce((n, c) => n + c.views.length, 0);
 
-function CampBlock({ camp }: { camp: CampPattern }) {
+function CampBlock({ camp, index }: { camp: CampPattern; index: number }) {
   return (
     <View
       style={{
@@ -19,6 +19,9 @@ function CampBlock({ camp }: { camp: CampPattern }) {
         gap: sp.sm,
       }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.sm, flexWrap: 'wrap' }}>
+        <Text selectable style={{ color: t.accent, fontSize: s.xs, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+          {String(index).padStart(2, '0')}
+        </Text>
         <Tag tone="ink" soft>{camp.campName}</Tag>
         <Text selectable style={{ color: t.faint, fontSize: s.xs }}>
           {camp.views.length} outlet{camp.views.length === 1 ? '' : 's'}
@@ -40,22 +43,22 @@ function CampBlock({ camp }: { camp: CampPattern }) {
         </View>
       )}
 
-      <View style={{ gap: sp.sm, borderTopWidth: 1, borderTopColor: t.border, paddingTop: sp.sm }}>
+      <View style={{ gap: sp.sm }}>
         {camp.views.map((v) => (
-          <View key={v.outletId} style={{ flexDirection: 'row', gap: sp.sm, alignItems: 'flex-start' }}>
-            <Thumb name={v.outletName} seed={outletIndex[v.outletId] ?? 0} size={34} />
-            <View style={{ width: 112 }}>
-              <Text selectable style={{ color: t.ink, fontSize: s.sm, fontWeight: '800' }}>
-                {v.outletName}
-              </Text>
-              <Text selectable style={{ color: t.faint, fontSize: s.xs }}>{v.frame}</Text>
-            </View>
-            <View style={{ width: 58 }}>
+          <View
+            key={v.outletId}
+            style={{ gap: sp.xs, borderTopWidth: 1, borderTopColor: t.border, paddingTop: sp.sm }}>
+            <View style={{ flexDirection: 'row', gap: sp.sm, alignItems: 'center' }}>
+              <Thumb name={v.outletName} seed={outletIndex[v.outletId] ?? 0} size={32} />
+              <View style={{ flex: 1 }}>
+                <Text selectable style={{ color: t.ink, fontSize: s.sm, fontWeight: '800' }}>
+                  {v.outletName}
+                </Text>
+                <Text selectable style={{ color: t.faint, fontSize: s.xs }}>{v.frame}</Text>
+              </View>
               <Tag tone={v.stance} soft>{v.stance}</Tag>
             </View>
-            <View style={{ flex: 1 }}>
-              <AnnotatedText text={v.headline} lexicon={config.lexicon} fontSize={s.sm} color={t.ink2} />
-            </View>
+            <AnnotatedText text={v.headline} lexicon={config.lexicon} fontSize={reading.fontSize} color={t.ink2} />
           </View>
         ))}
       </View>
@@ -93,7 +96,7 @@ export default function PatternsScreen() {
             {patterns.agreedFacts.slice(0, 4).map((fact, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: sp.sm }}>
                 <Text selectable style={{ color: t.favor, fontSize: s.sm, fontWeight: '800' }}>✓</Text>
-                <Text selectable style={{ color: t.ink2, fontSize: s.sm, flex: 1 }}>{fact}</Text>
+                <Text selectable style={{ color: t.ink2, fontSize: reading.fontSize, lineHeight: reading.lineHeight, letterSpacing: reading.letterSpacing, flex: 1 }}>{fact}</Text>
               </View>
             ))}
           </View>
@@ -102,12 +105,15 @@ export default function PatternsScreen() {
 
       <View>
         <Eyebrow n="B">Coverage by lens · {patterns.camps.length} lenses</Eyebrow>
+        <Text selectable style={{ color: t.muted, fontSize: s.sm, lineHeight: reading.lineHeight, marginBottom: sp.sm }}>
+          Scan left to right, then down. Each numbered block is one lens — read the name and stance first, then the headline.
+        </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm }}>
-          {patterns.camps.map((camp) => (
+          {patterns.camps.map((camp, i) => (
             <View
               key={camp.campId}
               style={{ width: `${100 / cols - 2}%`, minWidth: cols > 1 ? 280 : undefined }}>
-              <CampBlock camp={camp} />
+              <CampBlock camp={camp} index={i + 1} />
             </View>
           ))}
         </View>

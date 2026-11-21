@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Pressable, Text, View, Linking } from 'react-native';
-import { s, sp, t, r } from '@parallax/design';
+import { Text, View } from 'react-native';
+import { s, sp, t } from '@parallax/design';
 import { Shell } from '../../src/shell';
 import { useTopicState } from '../../src/state';
 import { claim, config, outletById, outletIndex, stances, visibleArticles } from '../../src/selectors';
-import { AnnotatedText, CampChips, Card, Eyebrow, StanceChip, Tag, Thumb, useColumns } from '../../src/ui';
+import { AnnotatedText, CampChips, Card, Eyebrow, LinkPreview, PreviewArt, StanceChip, Tag, Thumb, useColumns } from '../../src/ui';
 
 export default function FeedScreen() {
   const { activeCamps, toggleCamp, clearCamps } = useTopicState();
@@ -27,7 +27,7 @@ export default function FeedScreen() {
       <View>
         <Eyebrow n="01">{`Coverage · ${articles.length} articles`}</Eyebrow>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm }}>
-          {articles.map((a) => {
+          {articles.map((a, i) => {
             const outlet = outletById[a.outletId];
             const stance = stances[a.id];
             const expanded = open === a.id;
@@ -48,12 +48,17 @@ export default function FeedScreen() {
                   <Text selectable style={{ color: t.accent, fontSize: s.xs, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' }}>
                     {a.frame}
                   </Text>
-                  <Text selectable style={{ color: t.ink, fontSize: s.base, fontWeight: '700', lineHeight: s.base * 1.4 }}>
-                    {a.headline}
-                  </Text>
-                  <Text selectable style={{ color: t.muted, fontSize: s.sm, lineHeight: s.sm * 1.5 }}>
-                    {a.dek}
-                  </Text>
+                  <View style={{ flexDirection: 'row', gap: sp.sm, alignItems: 'flex-start' }}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text selectable style={{ color: t.ink, fontSize: s.base, fontWeight: '700', lineHeight: s.base * 1.4 }}>
+                        {a.headline}
+                      </Text>
+                      <Text selectable style={{ color: t.muted, fontSize: s.sm, lineHeight: s.sm * 1.5 }}>
+                        {a.dek}
+                      </Text>
+                    </View>
+                    <PreviewArt seed={i} width={56} height={56} label={`${outlet.name} preview image`} />
+                  </View>
                   <View style={{ flexDirection: 'row', gap: sp.xs, alignItems: 'center', flexWrap: 'wrap' }}>
                     <StanceChip stance={stance.stance} />
                     <Tag soft tone={stance.evidence.length > 0 ? 'accent' : 'neutral'}>
@@ -64,8 +69,8 @@ export default function FeedScreen() {
                     <View style={{ gap: sp.sm, paddingTop: sp.sm, borderTopWidth: 1, borderTopColor: t.border }}>
                       <AnnotatedText text={a.body} lexicon={config.lexicon} />
                       <View style={{ gap: 2 }}>
-                        {stance.evidence.map((e, i) => (
-                          <Text key={i} selectable style={{ color: t.muted, fontSize: s.xs }}>
+                        {stance.evidence.map((e, k) => (
+                          <Text key={k} selectable style={{ color: t.muted, fontSize: s.xs }}>
                             {e} · toward “{claim.text}”
                           </Text>
                         ))}
@@ -75,11 +80,7 @@ export default function FeedScreen() {
                           </Text>
                         )}
                       </View>
-                      <Pressable
-                        onPress={() => Linking.openURL(a.url)}
-                        style={{ alignSelf: 'flex-start', backgroundColor: t.neutralSoft, borderRadius: r.xs, paddingHorizontal: sp.sm, paddingVertical: sp.xs }}>
-                        <Text style={{ color: t.ink2, fontSize: s.xs, fontWeight: '700' }}>source section ↗</Text>
-                      </Pressable>
+                      <LinkPreview url={a.url} title={a.headline} snippet={a.dek} seed={i} />
                     </View>
                   )}
                 </Card>

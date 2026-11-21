@@ -59,3 +59,31 @@ Always trace secondary commentary back to its origin. In news, that means readin
 Monorepo, fastest-scale go straight to expo and yeah... take parts of the constrained-todo app, deterministic-selection-expo from github (stussysenik) and we're building this idea, let's attune it for the general problem, this is a breakdown of music, where the "left right personas" is undefined but essentially we're trying to understand the bias in reporting so yeah build the general prototype but let's aim it for culture:
 ```
 
+- eliminate bias
+- understand perspectives
+- both aggregate feed
+- same topics, different reporting: https://www.rollingstone.com/music/music-news/, https://www.billboard.com/c/music/music-news/, https://www.bbc.com/news/topics/cz4pr2gd872t, https://www.nytimes.com/international/section/arts/music, https://variety.com/v/music/, https://www.theguardian.com/music, https://www.nme.com/news/music, https://www.npr.org/music, https://pitchfork.com/,
+
+-
+```
+Well what should I expect... visually or in terms of user interface breakdown and everything how you're gonna situate it... I guess try to build an exact on like a recent news example in grammy's or like actual music headline - mock the dataset from that use internet search and present it the prototype explaining the idea... we'll then make it "hot" okay we can accept a hackathon version of the idea so yeah just build it cross-platform like "quora + perplexity + ground news" in a way had a split... it's like knowledge-retrieval, data-science project... but yeah...
+
+for instance these are the interesting music things that'd i like... same topics, different reporting, also have a feed mode: "- same topics, different reporting: https://www.rollingstone.com/music/music-news/, https://www.billboard.com/c/music/music-news/, https://www.bbc.com/news/topics/cz4pr2gd872t, https://www.nytimes.com/international/section/arts/music, https://variety.com/v/music/, https://www.theguardian.com/music, https://www.nme.com/news/music, https://www.npr.org/music, https://pitchfork.com/," there's so much you could + album reviews or like yeah deterministic to actually seee or like gta vi is also a hot topic so these are the categorized things... can u see it now?
+```
+-> game reporting
+
+- create a few great defaults so people ... people don't know how to work with infinite options
+- https://github.com/asgeirtj/system_prompts_leaks
+- https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools
+
+```
+It's very much unfocused... git commit and yeah implement these prompts the best ones there's a lot of good stuff so that we can better build this idea i'd say... - https://github.com/asgeirtj/system_prompts_leaks
+- https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools
+
+two column structure so that 2D hierarchy for like ADHD kids or dyslexic visually and attention-impaired color disability
+```
+
+-
+```
+So the new prompts ... make it so that it's instantly recognizable GUI patterns... also include preview images for link
+```
