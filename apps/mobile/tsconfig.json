@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@parallax/design": ["../../packages/design/src"],
+      "@parallax/domain": ["../../packages/domain/src"],
+      "@parallax/data": ["../../packages/data/src"]
+    },
+    "jsx": "react-jsx"
+  },
+  "include": ["app/**/*.tsx", "src/**/*.tsx", "src/**/*.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

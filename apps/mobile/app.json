@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "PARALLAX",
+    "slug": "parallax",
+    "version": "0.1.0",
+    "orientation": "any",
+    "scheme": "parallax",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/images/icon.png",
+    "ios": { "supportsTablet": true },
+    "web": { "bundler": "metro", "output": "static", "favicon": "./assets/images/favicon.png" },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}
